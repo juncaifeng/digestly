@@ -90,7 +90,7 @@
         <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1"/>
         <CustomAction Id="LaunchApplication" Impersonate="yes" FileKey="Path" ExeCommand="[LAUNCHAPPARGS]" Return="asyncNoWait" />
         <CustomAction Id="InstallAgentSkills" Directory="INSTALLDIR" Return="check"
-                      ExeCommand='cmd.exe /c xcopy /E /I /Y /Q "[INSTALLDIR]resources\skills\*" "[%USERPROFILE]\.agents\skills"' />
+                      ExeCommand='"[System64Folder]cmd.exe" /c xcopy /E /I /Y /Q "[INSTALLDIR]resources\skills\*" "[%USERPROFILE]\.agents\skills"' />
 
         <UI>
             <!-- launch app checkbox -->
