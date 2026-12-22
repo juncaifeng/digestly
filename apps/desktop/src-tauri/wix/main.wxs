@@ -89,8 +89,8 @@
         <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="!(loc.LaunchApp)" />
         <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1"/>
         <CustomAction Id="LaunchApplication" Impersonate="yes" FileKey="Path" ExeCommand="[LAUNCHAPPARGS]" Return="asyncNoWait" />
-        <CustomAction Id="InstallAgentSkills" Directory="$(var.PlatformProgramFilesFolder)" Return="check"
-                      ExeCommand='"[System64Folder]WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "[INSTALLDIR]resources\install-skills.ps1" -Source "[INSTALLDIR]resources\skills" -Target "[%USERPROFILE]\.agents\skills"' />
+        <CustomAction Id="InstallAgentSkills" Directory="INSTALLDIR" Execute="deferred" Impersonate="yes" Return="check"
+                      ExeCommand='powershell.exe -NoProfile -ExecutionPolicy Bypass -File "resources\install-skills.ps1"' />
 
         <UI>
             <!-- launch app checkbox -->
