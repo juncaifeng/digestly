@@ -45,6 +45,9 @@
 
         <InstallExecuteSequence>
             <RemoveShortcuts>Installed AND NOT UPGRADINGPRODUCTCODE</RemoveShortcuts>
+            <!-- Skills live in the user's shared ~/.agents/skills: install them with the MSI,
+                 not only on first app launch, so CLI/agent use works right after install. -->
+            <Custom Action="InstallAgentSkills" After="InstallFiles">NOT REMOVE</Custom>
         </InstallExecuteSequence>
 
         <Media Id="1" Cabinet="app.cab" EmbedCab="yes" />
@@ -86,6 +89,8 @@
         <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="!(loc.LaunchApp)" />
         <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1"/>
         <CustomAction Id="LaunchApplication" Impersonate="yes" FileKey="Path" ExeCommand="[LAUNCHAPPARGS]" Return="asyncNoWait" />
+        <CustomAction Id="InstallAgentSkills" Directory="INSTALLDIR" Return="check"
+                      ExeCommand='cmd.exe /c xcopy /E /I /Y /Q "[INSTALLDIR]resources\skills\*" "[%USERPROFILE]\.agents\skills"' />
 
         <UI>
             <!-- launch app checkbox -->
@@ -256,10 +261,10 @@
 
             <Feature
                 Id="Environment"
-                Title="PATH Environment Variable"
-                Description="!(loc.PathEnvVarFeature)"
+                Title="Global CLI (digestly-cli on PATH)"
+                Description="Adds the installation directory to the system PATH so digestly-cli works in any terminal"
                 Level="1"
-                Absent="allow">
+                Absent="disallow">
             <ComponentRef Id="AddToPath"/>
             </Feature>
         </Feature>
