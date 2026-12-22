@@ -25,7 +25,8 @@
     "active": true,
     "targets": "all",
     "resources": [
-      "resources/skills/**/*"
+      "resources/skills/**/*",
+      "resources/install-skills.ps1"
     ],
     "icon": [
       "icons/32x32.png",
