@@ -48,6 +48,10 @@
             <!-- Skills live in the user's shared ~/.agents/skills: install them with the MSI,
                  not only on first app launch, so CLI/agent use works right after install. -->
             <Custom Action="InstallAgentSkills" After="InstallFiles">NOT REMOVE</Custom>
+            <!-- User-visible shortcuts live on the installing user's personal desktop and
+                 directly in their Start Menu Programs root (no extra subfolder). -->
+            <Custom Action="InstallUserShortcuts" After="InstallAgentSkills">NOT REMOVE</Custom>
+            <Custom Action="RemoveUserShortcuts" Before="RemoveFiles">Installed AND REMOVE = "ALL"</Custom>
         </InstallExecuteSequence>
 
         <Media Id="1" Cabinet="app.cab" EmbedCab="yes" />
@@ -91,6 +95,10 @@
         <CustomAction Id="LaunchApplication" Impersonate="yes" FileKey="Path" ExeCommand="[LAUNCHAPPARGS]" Return="asyncNoWait" />
         <CustomAction Id="InstallAgentSkills" Directory="INSTALLDIR" Execute="deferred" Impersonate="yes" Return="check"
                       ExeCommand='powershell.exe -NoProfile -ExecutionPolicy Bypass -File "resources\install-skills.ps1"' />
+        <CustomAction Id="InstallUserShortcuts" Directory="INSTALLDIR" Execute="deferred" Impersonate="yes" Return="check"
+                      ExeCommand='powershell.exe -NoProfile -ExecutionPolicy Bypass -File "resources\install-shortcuts.ps1" -Action Install' />
+        <CustomAction Id="RemoveUserShortcuts" Directory="INSTALLDIR" Execute="deferred" Impersonate="yes" Return="ignore"
+                      ExeCommand='powershell.exe -NoProfile -ExecutionPolicy Bypass -File "resources\install-shortcuts.ps1" -Action Uninstall' />
 
         <UI>
             <!-- launch app checkbox -->
@@ -116,23 +124,14 @@
         <UIRef Id="WixUI_FeatureTree" />
 
         <Directory Id="TARGETDIR" Name="SourceDir">
-            <Directory Id="DesktopFolder" Name="Desktop">
-                <Component Id="ApplicationShortcutDesktop" Guid="*">
-                    <Shortcut Id="ApplicationDesktopShortcut" Name="{{product_name}}" Description="Runs {{product_name}}" Target="[!Path]" WorkingDirectory="INSTALLDIR" />
-                    <RemoveFolder Id="DesktopFolder" On="uninstall" />
-                    <RegistryValue Root="HKCU" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="Desktop Shortcut" Type="integer" Value="1" KeyPath="yes" />
-                </Component>
-            </Directory>
-            <Directory Id="$(var.PlatformProgramFilesFolder)" Name="PFiles">
+<Directory Id="$(var.PlatformProgramFilesFolder)" Name="PFiles">
                 <Directory Id="INSTALLDIR" Name="{{product_name}}"/>
-            </Directory>
-            <Directory Id="ProgramMenuFolder">
-                <Directory Id="ApplicationProgramsFolder" Name="{{product_name}}"/>
             </Directory>
         </Directory>
 
         <DirectoryRef Id="INSTALLDIR">
             <Component Id="RegistryEntries" Guid="*">
+                <RemoveFolder Id="INSTALLDIR" On="uninstall" />
                 <RegistryKey Root="HKCU" Key="Software\\{{manufacturer}}\\{{product_name}}">
                     <RegistryValue Name="InstallDir" Type="string" Value="[INSTALLDIR]" KeyPath="yes" />
                 </RegistryKey>
@@ -179,39 +178,6 @@
             </Component>
             {{/if}}
             {{resources}}
-            <Component Id="CMP_UninstallShortcut" Guid="*">
-
-                <Shortcut Id="UninstallShortcut"
-						  Name="Uninstall {{product_name}}"
-						  Description="Uninstalls {{product_name}}"
-						  Target="[System64Folder]msiexec.exe"
-						  Arguments="/x [ProductCode]" />
-
-				<RemoveFolder Id="INSTALLDIR"
-							  On="uninstall" />
-
-				<RegistryValue Root="HKCU"
-							   Key="Software\\{{manufacturer}}\\{{product_name}}"
-							   Name="Uninstaller Shortcut"
-							   Type="integer"
-							   Value="1"
-							   KeyPath="yes" />
-            </Component>
-        </DirectoryRef>
-
-        <DirectoryRef Id="ApplicationProgramsFolder">
-            <Component Id="ApplicationShortcut" Guid="*">
-                <Shortcut Id="ApplicationStartMenuShortcut"
-                    Name="{{product_name}}"
-                    Description="Runs {{product_name}}"
-                    Target="[!Path]"
-                    Icon="ProductIcon"
-                    WorkingDirectory="INSTALLDIR">
-                    <ShortcutProperty Key="System.AppUserModel.ID" Value="{{bundle_id}}"/>
-                </Shortcut>
-                <RemoveFolder Id="ApplicationProgramsFolder" On="uninstall"/>
-                <RegistryValue Root="HKCU" Key="Software\\{{manufacturer}}\\{{product_name}}" Name="Start Menu Shortcut" Type="integer" Value="1" KeyPath="yes"/>
-           </Component>
         </DirectoryRef>
 
         {{#each merge_modules as |msm| ~}}
@@ -252,11 +218,9 @@
 
             <Feature Id="ShortcutsFeature"
                 Title="Shortcuts"
-                Level="1">
+                Level="1"
+                Absent="disallow">
                 <ComponentRef Id="Path"/>
-                <ComponentRef Id="CMP_UninstallShortcut" />
-                <ComponentRef Id="ApplicationShortcut" />
-                <ComponentRef Id="ApplicationShortcutDesktop" />
             </Feature>
 
             <Feature
